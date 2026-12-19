@@ -21,6 +21,9 @@ const SCRIPT = {
   en: /[A-Za-z]{2}/,
 };
 
+// Use the vertical model when the text box is this many times taller than wide.
+const VERTICAL_RATIO = { ja: 1.15, 'zh-TW': 1.15, ko: 3, zh: 3 };
+
 const CJK_CHAR = '[\\u3000-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af\\uff00-\\uffef]';
 const SPACE_BETWEEN_CJK = new RegExp(`(${CJK_CHAR})\\s+(?=${CJK_CHAR})`, 'g');
 
@@ -81,7 +84,10 @@ export async function ocrPage(canvas, sourceLang, onProgress) {
   for (const b of boxes) {
     const w = b.x1 - b.x0;
     const h = b.y1 - b.y0;
-    const vertical = sourceLang !== 'en' && h > w * 1.15;
+    // Japanese and traditional Chinese are usually set vertically; Korean manhwa and
+    // simplified Chinese manhua almost always horizontally, even in tall narrow bubbles.
+    const verticalRatio = VERTICAL_RATIO[sourceLang] ?? Infinity;
+    const vertical = h > w * verticalRatio;
     // Crop with a white margin and upscale small text: Tesseract likes ~30px glyphs.
     const margin = 8;
     const scale = Math.min(4, Math.max(1, 120 / Math.min(w, h)));
@@ -94,8 +100,9 @@ export async function ocrPage(canvas, sourceLang, onProgress) {
     cctx.imageSmoothingQuality = 'high';
     cctx.drawImage(canvas, b.x0, b.y0, w, h, margin * scale, margin * scale, w * scale, h * scale);
 
+    // A model that cannot load fails the whole page, so an incomplete result is never cached.
+    const worker = await getWorker(vertical ? langs[1] : langs[0], vertical);
     try {
-      const worker = await getWorker(vertical ? langs[1] : langs[0], vertical);
       const { data } = await worker.recognize(crop);
       const text = cleanText(data.text || '', sourceLang);
       if (text && script.test(text) && (data.confidence ?? 100) >= 25) {
@@ -103,7 +110,6 @@ export async function ocrPage(canvas, sourceLang, onProgress) {
       }
     } catch (e) {
       console.warn('[MangaTrans] OCR failed for a bubble', e);
-      if (out.length === 0 && done === 0) throw e; // engine could not start at all
     }
     onProgress?.(++done, boxes.length);
   }

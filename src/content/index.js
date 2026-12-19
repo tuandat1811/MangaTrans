@@ -4,6 +4,8 @@ import { DEFAULTS, RENDER_KEYS, TRANSLATE_KEYS } from '../shared/settings.js';
 import { renderTranslated } from './render.js';
 import { createUi } from './ui.js';
 
+const MAX_LOSSLESS_DATA_URL = 12 * 1024 * 1024; // characters; above this send WebP instead of PNG
+
 if (!window.__mangaTransLoaded) {
   window.__mangaTransLoaded = true;
   main();
@@ -140,9 +142,15 @@ function main() {
       const img = rec.target;
       const st = states.get(img);
       if (!st || st.applying) continue;
-      const now = img.currentSrc || img.src;
-      if (st.showing === 'translated' && now !== st.translatedUrl) {
-        if (img.getAttribute('src') === st.original?.rawSrc || now === st.original?.src) {
+      // Read the attributes: currentSrc only updates once the browser has processed the change.
+      const src = img.getAttribute('src');
+      const srcset = img.getAttribute('srcset');
+      const changed = img.src !== st.translatedUrl || srcset !== null;
+      if (st.showing === 'translated' && changed) {
+        const same =
+          (src !== null && (src === st.original?.rawSrc || img.src === st.original?.src)) ||
+          (srcset !== null && srcset === st.original?.srcset);
+        if (same) {
           // Lazy loader re-applied the same picture: put our translation back.
           showTranslated(img);
         } else {
@@ -209,7 +217,9 @@ function main() {
       c.width = img.naturalWidth;
       c.height = img.naturalHeight;
       c.getContext('2d').drawImage(img, 0, 0);
-      return c.toDataURL('image/png'); // throws if the canvas is tainted (cross-origin)
+      const png = c.toDataURL('image/png'); // throws if the canvas is tainted (cross-origin)
+      // Very long strips make huge PNGs that can exceed the extension message size limit.
+      return png.length > MAX_LOSSLESS_DATA_URL ? c.toDataURL('image/webp', 0.92) : png;
     } catch {
       return null;
     }
@@ -245,6 +255,7 @@ function main() {
     jobs.set(st.jobId, img);
     ui.refresh(img, st);
 
+    const startSrc = img.currentSrc || img.src;
     try {
       const base = { type: 'mt:translate', jobId: st.jobId, src: originalSrc(img), pageUrl: location.href };
       let sourceDataUrl = null;
@@ -269,6 +280,17 @@ function main() {
         }
       }
       if (!resp?.ok) throw new Error(resp?.message || 'Lỗi không xác định.');
+
+      if (states.get(img) !== st || (img.currentSrc || img.src) !== startSrc) {
+        // The page put another picture in this element meanwhile: this result is not for it.
+        if (states.get(img) === st) {
+          states.delete(img);
+          tracked.delete(img);
+          ui.refresh(img, getState(img));
+          if (autoEnabled()) queueWhenVisible(img);
+        }
+        return;
+      }
 
       st.sourceDataUrl = resp.imageDataUrl ?? sourceDataUrl;
       st.regions = resp.regions;
@@ -395,14 +417,19 @@ function main() {
   }
 
   function scanForAuto() {
-    for (const img of document.images) {
-      if (img.complete && img.naturalWidth) {
-        if (isCandidate(img)) queueWhenVisible(img);
-      } else {
-        img.addEventListener('load', () => isCandidate(img) && queueWhenVisible(img), { once: true });
-      }
-    }
+    for (const img of document.images) if (isCandidate(img)) queueWhenVisible(img);
   }
+
+  // Every image load, including a lazy loader swapping a placeholder for the real page.
+  // 'load' does not bubble, but it can be caught in the capture phase on the document.
+  document.addEventListener(
+    'load',
+    (e) => {
+      const img = e.target;
+      if (io && img instanceof HTMLImageElement && (states.get(img)?.status ?? 'idle') === 'idle' && isCandidate(img)) queueWhenVisible(img);
+    },
+    true,
+  );
 
   function applyAutoMode() {
     if (autoEnabled() && !io) {
@@ -422,10 +449,8 @@ function main() {
           for (const node of rec.addedNodes) {
             if (node.nodeType !== 1) continue;
             const imgs = node.tagName === 'IMG' ? [node] : node.querySelectorAll?.('img') ?? [];
-            for (const img of imgs) {
-              if (img.complete && img.naturalWidth) isCandidate(img) && queueWhenVisible(img);
-              else img.addEventListener('load', () => isCandidate(img) && queueWhenVisible(img), { once: true });
-            }
+            // Images still loading are picked up by the document 'load' listener.
+            for (const img of imgs) if (isCandidate(img)) queueWhenVisible(img);
           }
       });
       domObserver.observe(document.documentElement, { childList: true, subtree: true });

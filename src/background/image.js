@@ -20,7 +20,12 @@ function hashString(s) {
  */
 async function ensureReferer(src, pageUrl) {
   if (!pageUrl || !/^https?:/i.test(src) || !/^https?:/i.test(pageUrl)) return;
-  const host = new URL(src).hostname;
+  const srcUrl = new URL(src);
+  const page = new URL(pageUrl);
+  const host = srcUrl.hostname;
+  // Same as the browser's default policy: the full URL only to the page's own origin,
+  // just the origin to other hosts (that is all hotlink protection checks).
+  const referer = srcUrl.origin === page.origin ? page.origin + page.pathname + page.search : `${page.origin}/`;
   const id = (hashString(host) % 900000) + 1000;
   await chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: [id],
@@ -30,7 +35,7 @@ async function ensureReferer(src, pageUrl) {
         priority: 1,
         action: {
           type: 'modifyHeaders',
-          requestHeaders: [{ header: 'referer', operation: 'set', value: pageUrl }],
+          requestHeaders: [{ header: 'referer', operation: 'set', value: referer }],
         },
         condition: {
           requestDomains: [host],
