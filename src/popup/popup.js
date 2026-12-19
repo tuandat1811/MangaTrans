@@ -17,14 +17,32 @@ async function sendToTab(message, frameId = 0) {
   }
 }
 
+// The tab may predate the extension (or its last update): add the content script ourselves.
+let injected = false;
+async function injectIntoTab() {
+  if (injected) return false;
+  injected = true;
+  const tab = await activeTab();
+  if (!tab?.id) return false;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['content.js'] });
+    return true;
+  } catch {
+    return false; // pages extensions may not touch: edge://, chrome://, the add-on stores…
+  }
+}
+
 async function refreshStatus() {
-  const s = await sendToTab({ type: 'mt:status' });
+  let s = await sendToTab({ type: 'mt:status' });
+  if (!s && (await injectIntoTab())) s = await sendToTab({ type: 'mt:status' });
   const el = $('status');
+  const controls = ['translateAll', 'toggleAll', 'auto'];
   if (!s) {
-    el.textContent = 'Không chạy được trên trang này. Nếu vừa cài extension, hãy tải lại trang.';
-    for (const id of ['translateAll', 'toggleAll', 'auto']) $(id).disabled = true;
+    el.textContent = 'Extension không được phép chạy trên trang này (trang hệ thống hoặc cửa hàng tiện ích).';
+    for (const id of controls) $(id).disabled = true;
     return null;
   }
+  for (const id of controls) $(id).disabled = false;
   $('host').textContent = s.host || 'trang này';
   $('auto').checked = s.auto;
   const parts = [`${s.candidates} ảnh truyện`];

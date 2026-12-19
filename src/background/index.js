@@ -13,7 +13,15 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   chrome.contextMenus.create({ id: 'mt-image', title: 'Dịch ảnh này (MangaTrans)', contexts: ['image'] });
   chrome.contextMenus.create({ id: 'mt-page', title: 'Dịch tất cả ảnh truyện trên trang', contexts: ['page'] });
   if (reason === 'install') chrome.runtime.openOptionsPage();
+  // Tabs opened before install/update have no (or an orphaned) content script: add it now,
+  // so the user does not have to reload every page.
+  const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*', 'file:///*'] });
+  for (const tab of tabs) injectContentScript(tab.id).catch(() => {});
 });
+
+function injectContentScript(tabId) {
+  return chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js'] });
+}
 
 function sendToTab(tabId, message, frameId) {
   const opts = frameId === undefined ? undefined : { frameId };

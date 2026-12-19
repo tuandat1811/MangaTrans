@@ -6,8 +6,19 @@ import { createUi } from './ui.js';
 
 const MAX_LOSSLESS_DATA_URL = 12 * 1024 * 1024; // characters; above this send WebP instead of PNG
 
-if (!window.__mangaTransLoaded) {
-  window.__mangaTransLoaded = true;
+// False once the extension has been reloaded or updated: this copy of the script is orphaned.
+const alive = () => {
+  try {
+    return !!chrome.runtime?.id;
+  } catch {
+    return false;
+  }
+};
+
+// The script can be injected twice (manifest + popup/install). Skip only if a live copy runs;
+// an orphaned copy from before an update must not block the new one.
+if (!window.__mangaTransAlive?.()) {
+  window.__mangaTransAlive = alive;
   main();
 }
 
@@ -388,7 +399,13 @@ function main() {
   let lastMove = 0;
   document.addEventListener(
     'mousemove',
-    (e) => {
+    function onMove(e) {
+      if (!alive()) {
+        // Orphaned after an extension update: remove our UI so only the new copy shows a button.
+        document.removeEventListener('mousemove', onMove, { capture: true });
+        ui.destroy();
+        return;
+      }
       if (!settings.showHoverButton) return;
       const now = performance.now();
       if (now - lastMove < 80) return;

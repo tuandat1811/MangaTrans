@@ -177,6 +177,7 @@ export function createUi({ onButtonClick, onBadgeClick }) {
     refresh,
     toast,
     isOwnElement: (el) => el === host,
+    destroy: () => host.remove(),
     hideAll: () => layer.classList.add('hidden'),
     showAll: () => layer.classList.remove('hidden'),
   };
