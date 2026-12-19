@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>MangaTrans — Cài đặt</title>
+  <link rel="stylesheet" href="common.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main>
+    <h1>🍓 MangaTrans — Cài đặt</h1>
+    <p class="muted">Dịch manga / manhwa / manhua miễn phí và vẽ lại chữ ngay trên ảnh.</p>
+
+    <section class="card">
+      <h2>Engine dịch</h2>
+      <div class="grid">
+        <label>
+          <span>Engine</span>
+          <select id="engine"></select>
+        </label>
+        <label id="sourceLangBox">
+          <span>Ngôn ngữ gốc của truyện</span>
+          <select id="sourceLang"></select>
+        </label>
+      </div>
+      <p id="engineHint" class="hint muted"></p>
+      <label id="myMemoryBox">
+        <span>Email cho MyMemory (không bắt buộc — tăng hạn mức từ ~5.000 lên ~50.000 ký tự/ngày)</span>
+        <input type="text" id="myMemoryEmail" placeholder="you@example.com" spellcheck="false" />
+      </label>
+      <div id="libreBox" class="grid">
+        <label>
+          <span>Máy chủ LibreTranslate</span>
+          <input type="text" id="libreUrl" placeholder="vd: http://localhost:5000" spellcheck="false" />
+        </label>
+        <label>
+          <span>API key LibreTranslate (nếu có)</span>
+          <input type="password" id="libreKey" autocomplete="off" spellcheck="false" />
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Dịch</h2>
+      <div class="grid">
+        <label>
+          <span>Ngôn ngữ đích</span>
+          <select id="targetLang"></select>
+        </label>
+        <label>
+          <span>Chiều rộng ảnh tối thiểu (px)</span>
+          <input type="number" id="minImageWidth" min="100" max="2000" step="10" />
+        </label>
+      </div>
+      <label class="switch"><span>Hiện nút “🍓 Dịch” khi di chuột lên ảnh</span><input type="checkbox" id="showHoverButton" /></label>
+    </section>
+
+    <section class="card">
+      <h2>Chữ vẽ lại</h2>
+      <div class="grid">
+        <label>
+          <span>Phông chữ</span>
+          <select id="fontFamily"></select>
+        </label>
+        <label>
+          <span>Độ đậm</span>
+          <select id="fontWeight">
+            <option value="400">Thường</option>
+            <option value="600">Đậm vừa</option>
+            <option value="700">Đậm</option>
+            <option value="800">Rất đậm</option>
+          </select>
+        </label>
+      </div>
+      <label class="switch"><span>VIẾT HOA toàn bộ (kiểu truyện tiếng Anh)</span><input type="checkbox" id="uppercase" /></label>
+      <canvas id="preview" width="560" height="120"></canvas>
+    </section>
+
+    <section class="card">
+      <h2>Tự động dịch</h2>
+      <p class="hint muted">Các trang (tên miền) sẽ tự dịch ảnh khi bạn cuộn tới. Mỗi dòng một tên miền.</p>
+      <textarea id="autoSites" rows="4" spellcheck="false" placeholder="vd: example-manga.com"></textarea>
+    </section>
+
+    <section class="card">
+      <h2>Bộ nhớ đệm</h2>
+      <p class="hint muted">Ảnh đã dịch được nhớ lại, mở lại chương cũ không phải OCR và dịch lại.</p>
+      <div class="inline">
+        <span id="cacheStats" class="muted">…</span>
+        <button id="clearCache" type="button">Xoá bộ nhớ đệm</button>
+      </div>
+    </section>
+
+    <p id="saved" class="saved" aria-live="polite"></p>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

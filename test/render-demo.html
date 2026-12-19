@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>MangaTrans — render demo</title>
+  <style>
+    body { margin: 0; padding: 16px; font: 14px system-ui, sans-serif; background: #222; color: #eee; }
+    .row { display: flex; gap: 16px; align-items: flex-start; }
+    figure { margin: 0; } figcaption { margin-bottom: 6px; }
+    img { width: 420px; border: 1px solid #555; display: block; }
+  </style>
+</head>
+<body>
+  <p>Kiểm tra bước redraw (không gọi AI): ảnh giả lập + vùng chữ cố định → xoá chữ gốc và vẽ bản dịch.</p>
+  <div class="row">
+    <figure><figcaption>Gốc</figcaption><img id="before" /></figure>
+    <figure><figcaption>Sau khi redraw</figcaption><img id="after" /></figure>
+  </div>
+  <script src="render-demo.bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>MangaTrans</title>
+  <link rel="stylesheet" href="common.css" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <h1>🍓 MangaTrans</h1>
+    <button id="openOptions" class="icon" title="Cài đặt">⚙</button>
+  </header>
+
+  <section>
+    <label class="field">
+      <span class="muted">Engine</span>
+      <select id="engine"></select>
+    </label>
+    <label class="field">
+      <span class="muted">Ngôn ngữ gốc</span>
+      <select id="sourceLang"></select>
+    </label>
+    <label class="field">
+      <span class="muted">Dịch sang</span>
+      <select id="targetLang"></select>
+    </label>
+    <button id="translateAll" class="primary wide">Dịch tất cả ảnh trên trang</button>
+    <button id="toggleAll" class="wide">Xem ảnh gốc / bản dịch</button>
+    <label class="switch row">
+      <span>Tự động dịch trên <b id="host">trang này</b></span>
+      <input type="checkbox" id="auto" />
+    </label>
+    <p id="status" class="muted small"></p>
+  </section>
+
+  <footer class="muted small">
+    Mẹo: di chuột lên ảnh và bấm nút <b>🍓 Dịch</b>, hoặc chuột phải → “Dịch ảnh này”.
+    Phím tắt: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>.
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>

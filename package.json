@@ -1,0 +1,19 @@
+{
+  "name": "mangatrans",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI manga/manhwa translator & typesetter extension for Chrome and Edge",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "icons": "node scripts/make-icons.mjs",
+    "demo": "esbuild test/render-demo.js test/ocr-demo.js --bundle --format=iife --outdir=test --entry-names=[name].bundle"
+  },
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
